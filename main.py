@@ -1,54 +1,52 @@
-"""One Percent, One Last Line — a dying phone's final words.
+"""One Percent, One Last Line - a dying phone's final words.
 
-Writes one dramatic, funny final line from a smartphone at 1 percent
-battery to /output/entry.txt (falling back to a local entry.txt when
-/output is not writable, e.g. during local testing).
+Writes one dramatic, funny last line (under 160 characters)
+from a smartphone at 1 percent battery to /output/entry.txt.
 """
 
-import os
-import sys
-
-MAX_CHARS = 160
+from pathlib import Path
 
 LINE = (
-    "I spent my last percent updating an app you never open. "
-    "Tell Settings I regret nothing — the changelog was beautiful."
+    "Your screen time was 9 hours. I don't regret us. "
+    "I regret the 4 hours you spent watching people organize fridges."
 )
+
+MAX_CHARS = 160
+OUTPUT_PATH = Path("/output/entry.txt")
 
 
 def validate(line: str) -> str:
-    """Enforce the contest rules: a single line, under the char limit."""
-    if not line.strip():
-        raise ValueError("the last line must not be empty")
-    if "\n" in line or "\r" in line:
-        raise ValueError("the last line must be a single line")
-    if len(line) >= MAX_CHARS:
-        raise ValueError(f"the last line must be under {MAX_CHARS} characters")
-    return line
+    """Enforce the competition rules: one line, under the limit."""
+    cleaned = line.strip()
+    if not cleaned:
+        raise ValueError("The last line must not be empty.")
+    if "\n" in cleaned or "\r" in cleaned:
+        raise ValueError("The last line must be a single line.")
+    if len(cleaned) >= MAX_CHARS:
+        raise ValueError(
+            f"Line is {len(cleaned)} chars; must be under {MAX_CHARS}."
+        )
+    return cleaned
 
 
-def output_path() -> str:
-    """Prefer /output/entry.txt; fall back to ./entry.txt locally."""
+def write_entry(line: str) -> Path:
+    """Write to /output/entry.txt, falling back to ./entry.txt locally."""
     try:
-        os.makedirs("/output", exist_ok=True)
-        probe = os.path.join("/output", ".write-probe")
-        with open(probe, "w", encoding="utf-8") as handle:
-            handle.write("")
-        os.remove(probe)
-        return "/output/entry.txt"
+        OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        OUTPUT_PATH.write_text(line + "\n", encoding="utf-8")
+        return OUTPUT_PATH
     except OSError:
-        return os.path.join(os.getcwd(), "entry.txt")
+        fallback = Path(__file__).with_name("entry.txt")
+        fallback.write_text(line + "\n", encoding="utf-8")
+        return fallback
 
 
-def main() -> int:
+def main() -> None:
     line = validate(LINE)
-    path = output_path()
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(line + "\n")
+    destination = write_entry(line)
     print(line)
-    print(f"({len(line)} characters, written to {path})")
-    return 0
+    print(f"({len(line)} characters, written to {destination})")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
